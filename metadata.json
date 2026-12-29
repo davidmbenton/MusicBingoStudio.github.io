@@ -1,0 +1,8 @@
+{
+  "name": "Music Bingo Studio",
+  "description": "Generate randomized printable Music Bingo cards and Master Call Sheets from Spotify playlists or CSV tracklists, with reproducible deck seeds, live winner verification, vector PDF export, and offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

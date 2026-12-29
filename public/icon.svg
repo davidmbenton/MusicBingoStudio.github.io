@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <clipPath id="card-clip">
+      <rect x="64" y="62" width="384" height="388" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <!-- App Icon Rounded Background -->
+  <rect width="512" height="512" rx="112" fill="#15803d"/>
+
+  <!-- Subtle Card Drop Shadow -->
+  <rect x="64" y="74" width="384" height="388" rx="34" fill="#052e16" fill-opacity="0.28"/>
+
+  <!-- Main White Bingo Card -->
+  <rect x="64" y="62" width="384" height="388" rx="34" fill="#ffffff"/>
+
+  <!-- BINGO Header Bar (clipped to card top corners) -->
+  <g clip-path="url(#card-clip)">
+    <rect x="64" y="62" width="384" height="86" fill="#064e3b"/>
+    <rect x="64" y="144" width="384" height="4" fill="#022c22" fill-opacity="0.4"/>
+  </g>
+
+  <!-- Crisp Vector B I N G O Heading Letters -->
+  <g stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- B (column center 112) -->
+    <g transform="translate(94, 82)">
+      <path d="M 8 5 H 20 A 8.5 9 0 0 1 20 23 H 8 Z"/>
+      <path d="M 8 23 H 22 A 9.5 9.5 0 0 1 22 42 H 8 Z"/>
+    </g>
+    <!-- I (column center 184) -->
+    <g transform="translate(166, 82)">
+      <path d="M 10 5 H 26"/>
+      <path d="M 18 5 V 42"/>
+      <path d="M 10 42 H 26"/>
+    </g>
+    <!-- N (column center 256) -->
+    <g transform="translate(238, 82)">
+      <path d="M 6 42 V 5 L 30 42 V 5"/>
+    </g>
+    <!-- G (column center 328) -->
+    <g transform="translate(310, 82)">
+      <path d="M 30 12 A 13.5 18.5 0 1 0 31 32 V 25 H 20"/>
+    </g>
+    <!-- O (column center 400) -->
+    <g transform="translate(382, 82)">
+      <ellipse cx="18" cy="23.5" rx="13" ry="18.5"/>
+    </g>
+  </g>
+
+  <!-- 5x5 Bingo Grid Squares -->
+  <!-- Row 0 (y=162) -->
+  <rect x="80" y="162" width="64" height="50" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.2"/>
+  <rect x="152" y="162" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="224" y="162" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="296" y="162" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="368" y="162" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+
+  <!-- Row 1 (y=218) -->
+  <rect x="80" y="218" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="152" y="218" width="64" height="50" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.2"/>
+  <rect x="224" y="218" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="296" y="218" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="368" y="218" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+
+  <!-- Row 2 (y=274) -->
+  <rect x="80" y="274" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="152" y="274" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="224" y="274" width="64" height="50" rx="9" fill="#18181b" stroke="#18181b" stroke-width="2.6"/>
+  <rect x="296" y="274" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="368" y="274" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+
+  <!-- Row 3 (y=330) -->
+  <rect x="80" y="330" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="152" y="330" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="224" y="330" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="296" y="330" width="64" height="50" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.2"/>
+  <rect x="368" y="330" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+
+  <!-- Row 4 (y=386) -->
+  <rect x="80" y="386" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="152" y="386" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="224" y="386" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="296" y="386" width="64" height="50" rx="9" fill="#eefcf4" stroke="#86efac" stroke-width="2.6"/>
+  <rect x="368" y="386" width="64" height="50" rx="9" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.2"/>
+
+  <!-- Winning Diagonal Dauber Chips -->
+  <g>
+    <circle cx="112" cy="187" r="16.5" fill="#f59e0b"/>
+    <circle cx="112" cy="187" r="10.5" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.5" fill="none"/>
+
+    <circle cx="184" cy="243" r="16.5" fill="#f59e0b"/>
+    <circle cx="184" cy="243" r="10.5" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.5" fill="none"/>
+
+    <circle cx="328" cy="355" r="16.5" fill="#f59e0b"/>
+    <circle cx="328" cy="355" r="10.5" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.5" fill="none"/>
+
+    <circle cx="400" cy="411" r="16.5" fill="#f59e0b"/>
+    <circle cx="400" cy="411" r="10.5" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.5" fill="none"/>
+  </g>
+
+  <!-- Center Vinyl Disc Free Space -->
+  <g>
+    <circle cx="256" cy="299" r="19" fill="#27272a"/>
+    <circle cx="256" cy="299" r="13.5" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5" fill="none"/>
+    <circle cx="256" cy="299" r="6.5" fill="#22c55e"/>
+    <circle cx="256" cy="299" r="2.2" fill="#18181b"/>
+  </g>
+</svg>

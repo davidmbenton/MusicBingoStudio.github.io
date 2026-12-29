@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spotify Authorization Callback — Music Bingo Studio</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        background: #f7f7f5;
+        color: #18181b;
+        text-align: center;
+        padding: 24px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 28px 32px;
+        max-width: 360px;
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0 0 8px;
+      }
+      p {
+        font-size: 14px;
+        color: #4b5563;
+        margin: 0;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1 id="title">Completing Spotify connection…</h1>
+      <p id="desc">This window should close automatically.</p>
+    </div>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var error = params.get('error');
+        var code = params.get('code');
+        var state = params.get('state');
+        var titleEl = document.getElementById('title');
+        var descEl = document.getElementById('desc');
+
+        var payload;
+        if (error) {
+          payload = { type: 'OAUTH_AUTH_ERROR', error: error };
+          titleEl.textContent = 'Connection cancelled';
+          descEl.textContent = 'You can close this window and return to Music Bingo Studio.';
+        } else if (code && state) {
+          payload = { type: 'OAUTH_PKCE_CODE', code: code, state: state };
+          titleEl.textContent = 'Spotify connected';
+          descEl.textContent = 'Returning to Music Bingo Studio…';
+        } else {
+          payload = { type: 'OAUTH_AUTH_ERROR', error: 'Missing authorization code or state parameter.' };
+          titleEl.textContent = 'Authorization incomplete';
+          descEl.textContent = 'Please close this window and try connecting again.';
+        }
+
+        if (window.opener && window.location.origin !== 'null') {
+          window.opener.postMessage(payload, window.location.origin);
+          window.close();
+        } else {
+          // Fallback if opened without window.opener (navigate back to app root)
+          window.setTimeout(function () {
+            window.location.replace('./');
+          }, 1200);
+        }
+      })();
+    </script>
+  </body>
+</html>
