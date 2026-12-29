@@ -99,6 +99,7 @@ export async function createSpotifyPkceAuthUrl(clientId: string): Promise<string
     code_challenge_method: 'S256',
     code_challenge: codeChallenge,
     state,
+    show_dialog: 'true',
   });
 
   return `https://accounts.spotify.com/authorize?${params.toString()}`;
