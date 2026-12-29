@@ -74,9 +74,20 @@ function generateRandomString(byteLength: number): string {
   return base64UrlEncode(bytes);
 }
 
-/** Detect mobile browsers or installed standalone PWAs where popups drop window.opener */
+/** Return true when running inside an embedded iframe (e.g. AI Studio preview) */
+export function isInIframe(): boolean {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+/** Detect mobile browsers or installed standalone PWAs where popups drop window.opener.
+ *  Never redirect inside an iframe, since Spotify blocks being embedded in frames. */
 export function shouldUseRedirectOAuth(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isInIframe()) return false;
   const isStandalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     (window.navigator as unknown as { standalone?: boolean }).standalone === true;

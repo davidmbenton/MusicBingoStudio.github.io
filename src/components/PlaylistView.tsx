@@ -32,6 +32,7 @@ import {
   fetchSpotifyProfile,
   fetchUserSpotifyPlaylists,
   getSpotifyRedirectUri,
+  isInIframe,
   isTrustedOAuthOrigin,
   shouldUseRedirectOAuth,
   type SpotifyPlaylistSummary,
@@ -308,6 +309,14 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
 
       const popup = window.open(authUrl, 'musicbingostudio_spotify_oauth', 'width=520,height=720');
       if (!popup) {
+        if (isInIframe()) {
+          setConnecting(false);
+          setStatusMessage({
+            type: 'error',
+            text: 'Your browser blocked the Spotify sign-in popup. Please allow popups for this site and tap Connect Spotify again.',
+          });
+          return;
+        }
         window.location.assign(authUrl);
         return;
       }
