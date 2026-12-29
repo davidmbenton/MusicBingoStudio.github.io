@@ -151,13 +151,47 @@ export async function exchangeSpotifyPkceCode(code: string, incomingState: strin
   };
 }
 
+async function readSpotifyApiError(resp: Response, fallback: string): Promise<string> {
+  const status = resp.status;
+  let detail = '';
+  try {
+    const contentType = resp.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const json = (await resp.json()) as {
+        error?: { message?: string; status?: number } | string;
+        error_description?: string;
+      };
+      if (typeof json.error === 'string') {
+        detail = json.error_description || json.error;
+      } else if (json.error?.message) {
+        detail = json.error.message;
+      } else if (json.error_description) {
+        detail = json.error_description;
+      }
+    } else {
+      detail = (await resp.text()).trim();
+    }
+  } catch {
+    // Ignore parse failure
+  }
+
+  const base = detail ? `${fallback} (HTTP ${status}: ${detail})` : `${fallback} (HTTP ${status})`;
+  if (status === 403) {
+    return `${base}. In the Spotify Developer Dashboard, check that your app's User Management allowlist includes the exact email of the Spotify account you signed in with (and confirm Spotify Premium if required by your app tier).`;
+  }
+  if (status === 401) {
+    return `${base}. Please disconnect and click Connect Spotify again to refresh your sign-in.`;
+  }
+  return base;
+}
+
 /** Fetch current user profile display name */
 export async function fetchSpotifyProfile(accessToken: string): Promise<string> {
   const resp = await fetch('https://api.spotify.com/v1/me', {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!resp.ok) {
-    throw new Error('Failed to load Spotify profile. Your session may have expired.');
+    throw new Error(await readSpotifyApiError(resp, 'Failed to load Spotify profile'));
   }
   const data = (await resp.json()) as { display_name?: string; id?: string };
   return data.display_name || data.id || 'Spotify User';
@@ -177,13 +211,16 @@ export async function fetchUserSpotifyPlaylists(
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!resp.ok) {
-      throw new Error('Unable to load your playlists from Spotify.');
+      throw new Error(
+        await readSpotifyApiError(resp, 'Unable to load your playlists from Spotify'),
+      );
     }
     const data = (await resp.json()) as {
       items?: Array<{
         id?: string;
         name?: string;
         tracks?: { total?: number };
+        items?: { total?: number };
         owner?: { display_name?: string; id?: string };
         images?: Array<{ url?: string }>;
       } | null>;
@@ -195,7 +232,7 @@ export async function fetchUserSpotifyPlaylists(
       items.push({
         id: pl.id,
         name: pl.name || 'Untitled Playlist',
-        trackCount: pl.tracks?.total ?? 0,
+        trackCount: pl.items?.total ?? pl.tracks?.total ?? 0,
         owner: pl.owner?.display_name || pl.owner?.id || 'Spotify',
         imageUrl: pl.images?.[0]?.url,
       });
@@ -207,7 +244,22 @@ export async function fetchUserSpotifyPlaylists(
   return items;
 }
 
-/** Fetch full playlist tracks via authenticated Spotify Web API (handles pagination up to 500 tracks) */
+interface RawPlaylistItemEntry {
+  track?: {
+    name?: string;
+    duration_ms?: number;
+    uri?: string;
+    artists?: Array<{ name?: string }>;
+  } | null;
+  item?: {
+    name?: string;
+    duration_ms?: number;
+    uri?: string;
+    artists?: Array<{ name?: string }>;
+  } | null;
+}
+
+/** Fetch full playlist tracks via authenticated Spotify Web API (supports both 2026 /items and legacy /tracks endpoints, up to 500 tracks) */
 export async function fetchPlaylistViaSpotifyApi(
   playlistId: string,
   accessToken: string,
@@ -220,7 +272,9 @@ export async function fetchPlaylistViaSpotifyApi(
     if (metaResp.status === 404) {
       throw new Error('Playlist not found or you do not have access to it.');
     }
-    throw new Error('Spotify API rejected the playlist request.');
+    throw new Error(
+      await readSpotifyApiError(metaResp, 'Spotify API rejected the playlist request'),
+    );
   }
   const meta = (await metaResp.json()) as {
     id: string;
@@ -228,9 +282,11 @@ export async function fetchPlaylistViaSpotifyApi(
     owner?: { display_name?: string };
   };
 
+  // Prefer the 2026 /items endpoint; fall back to /tracks if /items returns 404
+  const encodedId = encodeURIComponent(playlistId);
+  let url: string | null = `https://api.spotify.com/v1/playlists/${encodedId}/items?limit=100`;
+  let triedLegacyTracks = false;
   const tracks: Track[] = [];
-  let url: string | null =
-    `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100&fields=next,items(track(name,duration_ms,uri,artists(name)))`;
   let pages = 0;
 
   while (url && pages < 5) {
@@ -239,22 +295,23 @@ export async function fetchPlaylistViaSpotifyApi(
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!resp.ok) {
-      throw new Error('Failed while loading tracks from Spotify.');
+      if (pages === 1 && !triedLegacyTracks && resp.status === 404) {
+        triedLegacyTracks = true;
+        pages = 0;
+        url = `https://api.spotify.com/v1/playlists/${encodedId}/tracks?limit=100`;
+        continue;
+      }
+      throw new Error(
+        await readSpotifyApiError(resp, 'Failed while loading tracks from Spotify'),
+      );
     }
     const data = (await resp.json()) as {
       next?: string | null;
-      items?: Array<{
-        track?: {
-          name?: string;
-          duration_ms?: number;
-          uri?: string;
-          artists?: Array<{ name?: string }>;
-        } | null;
-      }>;
+      items?: RawPlaylistItemEntry[];
     };
 
-    for (const item of data.items || []) {
-      const t = item.track;
+    for (const entry of data.items || []) {
+      const t = entry.item ?? entry.track;
       if (!t || !t.name) continue;
       const artist = (t.artists || [])
         .map((a) => a.name)
@@ -338,11 +395,11 @@ export async function fetchPublicSpotifyPlaylist(
     } else {
       // Running on static host like GitHub Pages where /api/* is unavailable
       proxyError =
-        'Direct public-link fetching requires a backend proxy. On GitHub Pages, click "Connect Spotify" above (free Client ID PKCE login) or export your playlist to CSV and paste/upload it.';
+        'Importing from a link directly on GitHub Pages requires signing in first. Open the "Spotify Account" tab, click "Connect Spotify" to authorize your Client ID, then try again — or export your playlist to CSV.';
     }
   } catch {
     proxyError =
-      'Unable to reach the playlist importer service. Connect your Spotify account or import a CSV tracklist instead.';
+      'Unable to reach the playlist importer service. Open the "Spotify Account" tab and click "Connect Spotify" to sign in, or import a CSV tracklist instead.';
   }
 
   throw new Error(proxyError);

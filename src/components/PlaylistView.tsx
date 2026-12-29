@@ -136,15 +136,37 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
         popupRef.current = null;
         try {
           const { accessToken } = await exchangeSpotifyPkceCode(data.code, data.state);
-          const [displayName, playlists] = await Promise.all([
+          const [profileRes, playlistsRes] = await Promise.allSettled([
             fetchSpotifyProfile(accessToken),
             fetchUserSpotifyPlaylists(accessToken),
           ]);
+          const displayName =
+            profileRes.status === 'fulfilled' ? profileRes.value : 'Spotify Account';
+          const playlists =
+            playlistsRes.status === 'fulfilled' ? playlistsRes.value : [];
+
           onSpotifyConnected(accessToken, displayName, playlists);
-          setStatusMessage({
-            type: 'success',
-            text: `Connected to Spotify as ${displayName}. Loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
-          });
+
+          if (playlistsRes.status === 'rejected') {
+            const errMsg =
+              playlistsRes.reason instanceof Error
+                ? playlistsRes.reason.message
+                : 'Unable to load your playlists from Spotify.';
+            setStatusMessage({
+              type: 'error',
+              text: `Signed in to Spotify, but couldn’t list your library playlists: ${errMsg}`,
+            });
+          } else if (profileRes.status === 'rejected') {
+            setStatusMessage({
+              type: 'info',
+              text: `Connected to Spotify and loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
+            });
+          } else {
+            setStatusMessage({
+              type: 'success',
+              text: `Connected to Spotify as ${displayName}. Loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
+            });
+          }
         } catch (err) {
           setStatusMessage({
             type: 'error',
@@ -484,16 +506,32 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                   )}
                 </button>
               </div>
-              <p className="text-xs text-zinc-500">
-                Note: Private playlists or some Spotify editorial mixes require connecting your Spotify account or uploading a CSV.{' '}
-                <button
-                  type="button"
-                  onClick={() => onOpenHelp('imports')}
-                  className="text-emerald-700 font-medium hover:underline cursor-pointer"
-                >
-                  See import tips
-                </button>
-              </p>
+              {spotifyToken ? (
+                <p className="text-xs text-emerald-800">
+                  Signed in as <strong>{spotifyUserName || 'Spotify Account'}</strong> — links import directly via the Spotify API.
+                </p>
+              ) : (
+                <p className={`text-xs ${clientId.trim() ? 'text-amber-800' : 'text-zinc-500'}`}>
+                  {clientId.trim()
+                    ? 'Client ID saved, but your Spotify account is not connected yet. On GitHub Pages, click Connect Spotify to authorize link imports.'
+                    : 'Note: On GitHub Pages (no backend proxy), link imports require signing in with Spotify first or uploading a CSV.'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('spotify-account')}
+                    className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+                  >
+                    Open Spotify Account tab
+                  </button>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenHelp('imports')}
+                    className="text-emerald-700 font-medium hover:underline cursor-pointer"
+                  >
+                    Import tips
+                  </button>
+                </p>
+              )}
             </form>
           )}
 
