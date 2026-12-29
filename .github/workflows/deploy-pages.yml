@@ -2,7 +2,7 @@ name: Deploy Music Bingo Studio PWA to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
       - name: Install dependencies
         run: |
           if [ -f package-lock.json ]; then
@@ -33,6 +36,9 @@ jobs:
           fi
       - name: Build static PWA
         run: npm run build
+        env:
+          GITHUB_PAGES: "true"
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

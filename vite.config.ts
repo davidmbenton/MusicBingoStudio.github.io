@@ -5,26 +5,42 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function normalizeAbsoluteBase(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
 export default defineConfig(() => {
+  // On GitHub Pages CI, use the exact absolute subpath from actions/configure-pages
+  // so both Vite assets and the PWA service worker scope/fallback resolve reliably.
+  // Fall back to relative './' for local/preview static builds.
+  const base =
+    process.env.GITHUB_PAGES === 'true'
+      ? normalizeAbsoluteBase(process.env.VITE_BASE_PATH)
+      : './';
+
+  const navigateFallback = base === './' ? 'index.html' : `${base}index.html`;
+
   return {
-    // Relative base ensures the built static bundle works cleanly on both
-    // root domains and GitHub Pages subpaths (e.g. https://user.github.io/repo/).
-    base: './',
+    base,
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        includeManifestIcons: false,
         manifest: {
-          id: './',
+          id: base,
           name: 'Music Bingo Studio',
           short_name: 'Music Bingo Studio',
           description: 'Generate randomized printable Music Bingo cards and Master Call Sheets from Spotify playlists or CSV tracklists.',
           theme_color: '#15803d',
           background_color: '#f7f7f5',
           display: 'standalone',
-          start_url: './',
-          scope: './',
+          start_url: base,
+          scope: base,
           icons: [
             {
               src: 'pwa-192x192.png',
@@ -48,7 +64,9 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          navigateFallback,
           navigateFallbackDenylist: [/^\/api\//, /auth-callback\.html$/],
+          cleanupOutdatedCaches: true,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -95,8 +113,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -110,7 +128,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
