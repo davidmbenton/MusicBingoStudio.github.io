@@ -533,28 +533,46 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                   Paste any public playlist link from Spotify — no login needed when hosted with the built-in importer.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="text"
-                  value={playlistUrl}
-                  onChange={(e) => setPlaylistUrl(e.target.value)}
-                  placeholder="https://open.spotify.com/playlist/..."
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400"
-                />
-                <button
-                  type="submit"
-                  disabled={linkLoading || !playlistUrl.trim()}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="spotify-playlist-url"
+                  className="block text-xs font-medium text-zinc-700"
                 >
-                  {linkLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Importing…
-                    </>
-                  ) : (
-                    'Import Playlist'
-                  )}
-                </button>
+                  Public Spotify playlist URL
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="spotify-playlist-url"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={playlistUrl}
+                    onChange={(e) => setPlaylistUrl(e.target.value)}
+                    placeholder="https://open.spotify.com/playlist/..."
+                    className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-700"
+                  />
+                  <button
+                    type="submit"
+                    disabled={linkLoading || !playlistUrl.trim()}
+                    className="flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {linkLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Importing…
+                      </>
+                    ) : (
+                      'Import Playlist'
+                    )}
+                  </button>
+                </div>
+                {!playlistUrl.trim() && (
+                  <p className="text-[11px] text-zinc-500">
+                    Paste a playlist link above to enable Import Playlist.
+                  </p>
+                )}
               </div>
               {spotifyToken ? (
                 <p className="text-xs text-emerald-800">
