@@ -402,9 +402,16 @@ export async function fetchPublicSpotifyPlaylist(
     );
   }
 
-  // If user is already signed in with Spotify PKCE, use the official API for complete pagination & private playlists
+  // If user is already signed in with Spotify PKCE, try the official API first for full pagination & private playlists.
+  // If Spotify rejects it (e.g. HTTP 403 Premium required for app owner, or Spotify-owned playlist),
+  // fall back to the built-in public-embed proxy when available (e.g. AI Studio / Node hosts).
+  let apiError: Error | null = null;
   if (accessToken) {
-    return fetchPlaylistViaSpotifyApi(playlistId, accessToken);
+    try {
+      return await fetchPlaylistViaSpotifyApi(playlistId, accessToken);
+    } catch (err) {
+      apiError = err instanceof Error ? err : new Error('Spotify API rejected the playlist request.');
+    }
   }
 
   // Zero-setup server proxy (available in AI Studio preview and Node hosts)
@@ -440,14 +447,24 @@ export async function fetchPublicSpotifyPlaylist(
         };
       }
       proxyError = data.error || 'Could not load tracks from that Spotify playlist link.';
+    } else if (apiError) {
+      // Static host (e.g. GitHub Pages): surface the real Spotify API error
+      throw apiError;
     } else {
       // Running on static host like GitHub Pages where /api/* is unavailable
       proxyError =
         'Importing from a link directly on GitHub Pages requires signing in first. Open the "Spotify Account" tab, click "Connect Spotify" to authorize your Client ID, then try again — or export your playlist to CSV.';
     }
-  } catch {
-    proxyError =
-      'Unable to reach the playlist importer service. Open the "Spotify Account" tab and click "Connect Spotify" to sign in, or import a CSV tracklist instead.';
+  } catch (err) {
+    if (apiError) {
+      throw apiError;
+    }
+    if (err instanceof Error && err.message) {
+      proxyError = err.message;
+    } else {
+      proxyError =
+        'Unable to reach the playlist importer service. Open the "Spotify Account" tab and click "Connect Spotify" to sign in, or import a CSV tracklist instead.';
+    }
   }
 
   throw new Error(proxyError);
