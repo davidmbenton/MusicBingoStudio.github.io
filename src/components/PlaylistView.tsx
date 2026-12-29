@@ -33,6 +33,7 @@ import {
   fetchUserSpotifyPlaylists,
   getSpotifyRedirectUri,
   isTrustedOAuthOrigin,
+  shouldUseRedirectOAuth,
   type SpotifyPlaylistSummary,
 } from '../lib/spotify';
 import { loadSpotifyClientId, saveSpotifyClientId } from '../lib/storage';
@@ -43,6 +44,11 @@ interface PlaylistViewProps {
   spotifyToken: string | null;
   spotifyUserName: string | null;
   spotifyPlaylists: SpotifyPlaylistSummary[];
+  pendingSpotifyCallback?:
+    | { code: string; state: string; error?: undefined }
+    | { error: string; code?: undefined; state?: undefined }
+    | null;
+  onClearPendingSpotifyCallback?: () => void;
   onSpotifyConnected: (token: string, userName: string, playlists: SpotifyPlaylistSummary[]) => void;
   onSpotifyDisconnected: () => void;
   onUpdateSession: (updater: (prev: GameSession) => GameSession) => void;
@@ -56,12 +62,16 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   spotifyToken,
   spotifyUserName,
   spotifyPlaylists,
+  pendingSpotifyCallback,
+  onClearPendingSpotifyCallback,
   onSpotifyConnected,
   onSpotifyDisconnected,
   onUpdateSession,
   onOpenHelp,
 }) => {
-  const [importMode, setImportMode] = useState<ImportMode>('spotify-link');
+  const [importMode, setImportMode] = useState<ImportMode>(
+    pendingSpotifyCallback ? 'spotify-account' : 'spotify-link',
+  );
   const [mergeStrategy, setMergeStrategy] = useState<'replace' | 'append'>('replace');
 
   // Public Spotify link state
@@ -107,7 +117,75 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
     setPlaylistUrl(session.spotifyPlaylistUrl || '');
   }, [session.id, session.spotifyPlaylistUrl]);
 
-  // Listen for static PKCE auth-callback.html postMessage
+  const completeSpotifyCodeExchange = async (code: string, state: string) => {
+    setConnecting(true);
+    try {
+      const { accessToken } = await exchangeSpotifyPkceCode(code, state);
+      const [profileRes, playlistsRes] = await Promise.allSettled([
+        fetchSpotifyProfile(accessToken),
+        fetchUserSpotifyPlaylists(accessToken),
+      ]);
+      const displayName =
+        profileRes.status === 'fulfilled' ? profileRes.value : 'Spotify Account';
+      const playlists =
+        playlistsRes.status === 'fulfilled' ? playlistsRes.value : [];
+
+      onSpotifyConnected(accessToken, displayName, playlists);
+
+      if (playlistsRes.status === 'rejected') {
+        const errMsg =
+          playlistsRes.reason instanceof Error
+            ? playlistsRes.reason.message
+            : 'Unable to load your playlists from Spotify.';
+        setStatusMessage({
+          type: 'error',
+          text: `Signed in to Spotify, but couldn’t list your library playlists: ${errMsg}`,
+        });
+      } else if (profileRes.status === 'rejected') {
+        setStatusMessage({
+          type: 'info',
+          text: `Connected to Spotify and loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
+        });
+      } else {
+        setStatusMessage({
+          type: 'success',
+          text: `Connected to Spotify as ${displayName}. Loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
+        });
+      }
+    } catch (err) {
+      setStatusMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Spotify authorization failed.',
+      });
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  // Complete mobile/PWA redirect callback if auth-callback.html redirected back to app root
+  useEffect(() => {
+    if (!pendingSpotifyCallback) return;
+    setImportMode('spotify-account');
+    onClearPendingSpotifyCallback?.();
+
+    if (pendingSpotifyCallback.error) {
+      setStatusMessage({
+        type: 'error',
+        text: `Spotify sign-in failed: ${pendingSpotifyCallback.error}`,
+      });
+      return;
+    }
+
+    if (pendingSpotifyCallback.code && pendingSpotifyCallback.state) {
+      void completeSpotifyCodeExchange(
+        pendingSpotifyCallback.code,
+        pendingSpotifyCallback.state,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSpotifyCallback]);
+
+  // Listen for desktop popup PKCE auth-callback.html postMessage
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
       if (!isTrustedOAuthOrigin(event.origin)) return;
@@ -134,47 +212,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
       if (data?.type === 'OAUTH_PKCE_CODE' && data.code && data.state) {
         stopPolling();
         popupRef.current = null;
-        try {
-          const { accessToken } = await exchangeSpotifyPkceCode(data.code, data.state);
-          const [profileRes, playlistsRes] = await Promise.allSettled([
-            fetchSpotifyProfile(accessToken),
-            fetchUserSpotifyPlaylists(accessToken),
-          ]);
-          const displayName =
-            profileRes.status === 'fulfilled' ? profileRes.value : 'Spotify Account';
-          const playlists =
-            playlistsRes.status === 'fulfilled' ? playlistsRes.value : [];
-
-          onSpotifyConnected(accessToken, displayName, playlists);
-
-          if (playlistsRes.status === 'rejected') {
-            const errMsg =
-              playlistsRes.reason instanceof Error
-                ? playlistsRes.reason.message
-                : 'Unable to load your playlists from Spotify.';
-            setStatusMessage({
-              type: 'error',
-              text: `Signed in to Spotify, but couldn’t list your library playlists: ${errMsg}`,
-            });
-          } else if (profileRes.status === 'rejected') {
-            setStatusMessage({
-              type: 'info',
-              text: `Connected to Spotify and loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
-            });
-          } else {
-            setStatusMessage({
-              type: 'success',
-              text: `Connected to Spotify as ${displayName}. Loaded ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}.`,
-            });
-          }
-        } catch (err) {
-          setStatusMessage({
-            type: 'error',
-            text: err instanceof Error ? err.message : 'Spotify authorization failed.',
-          });
-        } finally {
-          setConnecting(false);
-        }
+        await completeSpotifyCodeExchange(data.code, data.state);
       }
     };
 
@@ -261,13 +299,16 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
     setConnecting(true);
     try {
       const authUrl = await createSpotifyPkceAuthUrl(trimmed);
+      // On mobile browsers and installed PWAs, popups drop window.opener and lose the auth code.
+      // Use a full-page redirect so auth-callback.html reliably returns the code to this app.
+      if (shouldUseRedirectOAuth()) {
+        window.location.assign(authUrl);
+        return;
+      }
+
       const popup = window.open(authUrl, 'musicbingostudio_spotify_oauth', 'width=520,height=720');
       if (!popup) {
-        setConnecting(false);
-        setStatusMessage({
-          type: 'error',
-          text: 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.',
-        });
+        window.location.assign(authUrl);
         return;
       }
       popupRef.current = popup;

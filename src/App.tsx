@@ -46,12 +46,46 @@ function initSessions(): { sessions: GameSession[]; activeId: string } {
   };
 }
 
+type PendingSpotifyCallback =
+  | { code: string; state: string; error?: undefined }
+  | { error: string; code?: undefined; state?: undefined };
+
+function readInitialSpotifyCallback(): PendingSpotifyCallback | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('spotify_code');
+    const state = params.get('spotify_state');
+    const error = params.get('spotify_error');
+    if (!code && !state && !error) return null;
+
+    params.delete('spotify_code');
+    params.delete('spotify_state');
+    params.delete('spotify_error');
+    const nextSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    if (error) return { error };
+    if (code && state) return { code, state };
+    return { error: 'Missing Spotify authorization code or state.' };
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [initial] = useState(() => initSessions());
+  const [initialSpotifyCallback] = useState<PendingSpotifyCallback | null>(() =>
+    readInitialSpotifyCallback(),
+  );
   const [sessions, setSessions] = useState<GameSession[]>(initial.sessions);
   const [activeSessionId, setActiveSessionId] = useState<string>(initial.activeId);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('design');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(
+    initialSpotifyCallback ? 'playlist' : 'design',
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingSpotifyCallback, setPendingSpotifyCallback] =
+    useState<PendingSpotifyCallback | null>(initialSpotifyCallback);
 
   // Help modal
   const [helpOpen, setHelpOpen] = useState(false);
@@ -317,6 +351,8 @@ export default function App() {
               spotifyToken={spotifyToken}
               spotifyUserName={spotifyUserName}
               spotifyPlaylists={spotifyPlaylists}
+              pendingSpotifyCallback={pendingSpotifyCallback}
+              onClearPendingSpotifyCallback={() => setPendingSpotifyCallback(null)}
               onSpotifyConnected={(token, userName, playlists) => {
                 setSpotifyToken(token);
                 setSpotifyUserName(userName);

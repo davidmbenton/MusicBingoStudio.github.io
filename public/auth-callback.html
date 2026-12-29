@@ -70,10 +70,18 @@
           window.opener.postMessage(payload, window.location.origin);
           window.close();
         } else {
-          // Fallback if opened without window.opener (navigate back to app root)
-          window.setTimeout(function () {
-            window.location.replace('./');
-          }, 1200);
+          // Mobile / installed PWA redirect flow (window.opener is unavailable):
+          // Forward the authorization result back to the app root so it can complete sign-in.
+          var target = new URL('./', window.location.href);
+          if (error) {
+            target.searchParams.set('spotify_error', error);
+          } else if (code && state) {
+            target.searchParams.set('spotify_code', code);
+            target.searchParams.set('spotify_state', state);
+          } else {
+            target.searchParams.set('spotify_error', 'Missing authorization code or state parameter.');
+          }
+          window.location.replace(target.toString());
         }
       })();
     </script>

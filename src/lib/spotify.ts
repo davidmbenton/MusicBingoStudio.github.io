@@ -74,7 +74,48 @@ function generateRandomString(byteLength: number): string {
   return base64UrlEncode(bytes);
 }
 
-/** Build Spotify Authorization Code + PKCE URL and persist single-use state/verifier in sessionStorage */
+/** Detect mobile browsers or installed standalone PWAs where popups drop window.opener */
+export function shouldUseRedirectOAuth(): boolean {
+  if (typeof window === 'undefined') return false;
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  const isMobile = /android|iphone|ipad|ipod|mobile/i.test(window.navigator.userAgent);
+  return isStandalone || isMobile;
+}
+
+function savePkceItem(key: string, value: string): void {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readAndClearPkceItem(key: string): string | null {
+  let value: string | null = null;
+  try {
+    value = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    const lsVal = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    if (!value) value = lsVal;
+  } catch {
+    // Ignore storage errors
+  }
+  return value;
+}
+
+/** Build Spotify Authorization Code + PKCE URL and persist single-use state/verifier */
 export async function createSpotifyPkceAuthUrl(clientId: string): Promise<string> {
   const cleanClientId = clientId.trim();
   if (!cleanClientId) {
@@ -87,9 +128,9 @@ export async function createSpotifyPkceAuthUrl(clientId: string): Promise<string
   const state = generateRandomString(24);
   const redirectUri = getSpotifyRedirectUri();
 
-  sessionStorage.setItem(PKCE_STATE_KEY, state);
-  sessionStorage.setItem(PKCE_VERIFIER_KEY, codeVerifier);
-  sessionStorage.setItem(PKCE_CLIENT_ID_KEY, cleanClientId);
+  savePkceItem(PKCE_STATE_KEY, state);
+  savePkceItem(PKCE_VERIFIER_KEY, codeVerifier);
+  savePkceItem(PKCE_CLIENT_ID_KEY, cleanClientId);
 
   const params = new URLSearchParams({
     response_type: 'code',
@@ -110,14 +151,9 @@ export async function exchangeSpotifyPkceCode(code: string, incomingState: strin
   accessToken: string;
   expiresIn: number;
 }> {
-  const expectedState = sessionStorage.getItem(PKCE_STATE_KEY);
-  const codeVerifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
-  const clientId = sessionStorage.getItem(PKCE_CLIENT_ID_KEY);
-
-  // Single-use cleanup
-  sessionStorage.removeItem(PKCE_STATE_KEY);
-  sessionStorage.removeItem(PKCE_VERIFIER_KEY);
-  sessionStorage.removeItem(PKCE_CLIENT_ID_KEY);
+  const expectedState = readAndClearPkceItem(PKCE_STATE_KEY);
+  const codeVerifier = readAndClearPkceItem(PKCE_VERIFIER_KEY);
+  const clientId = readAndClearPkceItem(PKCE_CLIENT_ID_KEY);
 
   if (!expectedState || !codeVerifier || !clientId || incomingState !== expectedState) {
     throw new Error('Spotify sign-in verification failed (state mismatch). Please try again.');
