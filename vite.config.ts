@@ -65,7 +65,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           navigateFallback,
-          navigateFallbackDenylist: [/^\/api\//, /auth-callback\.html$/],
+          navigateFallbackDenylist: [/^\/api\//, /\/auth-callback\.html(\?|$)/],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {

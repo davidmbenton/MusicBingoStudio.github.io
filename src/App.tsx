@@ -53,16 +53,25 @@ type PendingSpotifyCallback =
 function readInitialSpotifyCallback(): PendingSpotifyCallback | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    const code = params.get('spotify_code');
-    const state = params.get('spotify_state');
-    const error = params.get('spotify_error');
+    const isCallbackPath = /\/auth-callback\.html$/i.test(window.location.pathname);
+    const code = params.get('spotify_code') ?? (isCallbackPath ? params.get('code') : null);
+    const state = params.get('spotify_state') ?? (isCallbackPath ? params.get('state') : null);
+    const error = params.get('spotify_error') ?? (isCallbackPath ? params.get('error') : null);
     if (!code && !state && !error) return null;
 
     params.delete('spotify_code');
     params.delete('spotify_state');
     params.delete('spotify_error');
+    if (isCallbackPath) {
+      params.delete('code');
+      params.delete('state');
+      params.delete('error');
+    }
     const nextSearch = params.toString();
-    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    const cleanPath = isCallbackPath
+      ? window.location.pathname.replace(/auth-callback\.html$/i, '')
+      : window.location.pathname;
+    const cleanUrl = `${cleanPath}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
     window.history.replaceState({}, '', cleanUrl);
 
     if (error) return { error };
