@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  CircleSlash,
   Copy,
   Download,
   FileSpreadsheet,
@@ -548,15 +550,34 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={handleConnectSpotify}
-                      disabled={connecting}
-                      className="flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      {connecting && <Loader2 className="w-4 h-4 animate-spin" />}
-                      {connecting ? 'Waiting for Spotify…' : 'Connect Spotify'}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleConnectSpotify}
+                        disabled={connecting}
+                        className="flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        {connecting && <Loader2 className="w-4 h-4 animate-spin" />}
+                        {connecting ? 'Waiting for Spotify…' : 'Connect Spotify'}
+                      </button>
+
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium whitespace-nowrap ${
+                          connecting
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-zinc-200 bg-zinc-50 text-zinc-600'
+                        }`}
+                      >
+                        {connecting ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <CircleSlash className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        )}
+                        <span>{connecting ? 'Connecting to Spotify…' : 'Not connected'}</span>
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => onOpenHelp('imports')}
@@ -569,12 +590,22 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               ) : (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-100">
-                    <div>
-                      <div className="text-sm font-semibold text-zinc-900">
-                        Connected as {spotifyUserName}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 whitespace-nowrap"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Connected</span>
                       </div>
-                      <div className="text-xs text-zinc-500">
-                        {spotifyPlaylists.length} playlist{spotifyPlaylists.length === 1 ? '' : 's'} available in your library
+                      <div>
+                        <div className="text-sm font-semibold text-zinc-900">
+                          {spotifyUserName || 'Spotify Account'}
+                        </div>
+                        <div className="text-xs text-zinc-500">
+                          {spotifyPlaylists.length} playlist{spotifyPlaylists.length === 1 ? '' : 's'} available in your library
+                        </div>
                       </div>
                     </div>
                     <button
